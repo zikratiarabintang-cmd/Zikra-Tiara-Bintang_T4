@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+
+<body class="bg-gray-100">
+    <div class="max-w-md mx-auto mt-10 p-6 bg-white rounded-lg shadow-lg">
+        <h1 class="text-2xl font-bold mb-4 text-center"> My Tasks </h1>
+
+        <div class="flex gap-2 mb-1">
+            <input type="text" id="todo-input"
+                class="flex-1 border border-gray-300 rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Tambah tugas baru...">
+            <button id="add-btn"
+                class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 font-semibold cursor-pointer">
+                Add
+            </button>
+        </div>
+        <p id="error-msg" class="text-red-500 text-sm mb-4 hidden">Input tidak boleh kosong!</p>
+
+        <div class="flex justify-center gap-2 mb-4">
+            <button id="filter-all" class="px-3 py-1 text-sm font-medium rounded bg-blue-500 text-white cursor-pointer">All</button>
+            <button id="filter-active" class="px-3 py-1 text-sm font-medium rounded bg-gray-200 text-gray-700 hover:bg-gray-300 cursor-pointer">Active</button>
+            <button id="filter-completed" class="px-3 py-1 text-sm font-medium rounded bg-gray-200 text-gray-700 hover:bg-gray-300 cursor-pointer">Completed</button>
+        </div>
+
+        <ul id="todo-list" class="space-y-3"></ul>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

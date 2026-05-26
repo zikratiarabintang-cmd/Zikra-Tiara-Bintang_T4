@@ -1,0 +1,182 @@
+// 1. Ambil elemen dari HTML
+const todoInput = document.getElementById('todo-input')
+const addBtn = document.getElementById('add-btn')
+const todoList = document.getElementById('todo-list')
+const errorMsg = document.getElementById('error-msg')
+
+// Elemen Filter
+const filterAll = document.getElementById('filter-all')
+const filterActive = document.getElementById('filter-active')
+const filterCompleted = document.getElementById('filter-completed')
+
+// 2. Data kita (State)
+let todos = JSON.parse(localStorage.getItem('todos')) || []
+let currentFilter = 'all' // State untuk melacak filter yang aktif: 'all', 'active', 'completed'
+let editingId = null // State untuk melacak todo mana yang sedang diedit
+
+// 3. Fungsi render — menampilkan data sesuai filter yang aktif
+function renderTodos() {
+    todoList.innerHTML = '' // Bersihkan dulu
+
+    // Arahan 2: Gunakan metode filter() sebelum melakukan render
+    let filteredTodos = todos;
+    if (currentFilter === 'active') {
+        filteredTodos = todos.filter(todo => !todo.completed)
+    } else if (currentFilter === 'completed') {
+        filteredTodos = todos.filter(todo => todo.completed)
+    }
+
+    filteredTodos.forEach((todo) => {
+        const li = document.createElement('li')
+        li.className = 'flex justify-between items-center p-3 border rounded bg-gray-50'
+        
+        // Arahan 3: Fitur Edit Elegan (Jika ID cocok, ubah teks menjadi input field)
+        if (editingId === todo.id) {
+            li.innerHTML = `
+                <input type="text" id="edit-input-${todo.id}" class="flex-1 border border-blue-500 rounded px-2 py-1 mr-2" value="${todo.text}">
+                <div class="flex gap-1">
+                    <button onclick="saveEdit(${todo.id})" class="text-green-600 font-medium text-sm px-2 py-1 hover:bg-green-100 rounded cursor-pointer">Simpan</button>
+                    <button onclick="cancelEdit()" class="text-gray-500 text-sm px-2 py-1 hover:bg-gray-200 rounded cursor-pointer">Batal</button>
+                </div>
+            `
+            todoList.appendChild(li)
+
+            // Auto-focus ke input edit dan dengerin tombol Enter
+            const editInput = document.getElementById(`edit-input-${todo.id}`)
+            editInput.focus()
+            editInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') saveEdit(todo.id)
+            })
+        } else {
+            // Tampilan Normal (Bukan Mode Edit)
+            li.innerHTML = `
+                <span onclick="toggleTodo(${todo.id})" 
+                    style="cursor:pointer; ${todo.completed ? 'text-decoration:line-through; color:gray' : ''}" class="flex-1 break-all">
+                    ${todo.text}
+                </span>
+                <div class="flex gap-2 shrink-0 ml-2">
+                    <button onclick="startEdit(${todo.id})" class="text-blue-500 text-sm hover:underline cursor-pointer">
+                        Edit
+                    </button>
+                    <button onclick="deleteTodo(${todo.id})" class="text-red-500 text-sm hover:underline cursor-pointer">
+                        Hapus
+                    </button>
+                </div>
+            `
+            todoList.appendChild(li)
+        }
+    })
+
+    // Perbarui visual tombol filter aktif
+    updateFilterButtons()
+
+    // Simpan ke localStorage setiap kali ada perubahan state/render
+    localStorage.setItem('todos', JSON.stringify(todos))
+}
+
+// 4. Fungsi tambah todo
+function addTodo() {
+    const value = todoInput.value.trim()
+    
+    // Arahan 1: Validasi input kosong (Tampilkan error)
+    if (value === '') {
+        todoInput.classList.add('border-red-500', 'bg-red-50')
+        errorMsg.classList.remove('hidden')
+        return
+    }
+    
+    const todoBaru = {
+        id: Date.now(),
+        text: value,
+        completed: false
+    }
+    
+    todos = [...todos, todoBaru]
+    
+    renderTodos()
+    todoInput.value = '' // Kosongkan input
+}
+
+// Arahan 1: Hilangkan error saat pengguna mulai mengetik kembali
+todoInput.addEventListener('input', () => {
+    todoInput.classList.remove('border-red-500', 'bg-red-50')
+    errorMsg.classList.add('hidden')
+})
+
+// Dengerin klik tombol tambah & Enter
+addBtn.addEventListener('click', addTodo)
+todoInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') addTodo()
+})
+
+// 5. Toggle selesai/belum
+window.toggleTodo = (id) => {
+    todos = todos.map(todo => {
+        if (todo.id === id) {
+            return { ...todo, completed: !todo.completed }
+        }
+        return todo
+    })
+    renderTodos()
+}
+
+// 6. Hapus todo
+window.deleteTodo = (id) => {
+    todos = todos.filter(todo => todo.id !== id)
+    renderTodos()
+}
+
+// --- ARAHAN 3: FITUR EDIT (Fungsi Pendukung) ---
+window.startEdit = (id) => {
+    editingId = id // Set ID yang sedang diedit
+    renderTodos() // Render ulang agar teks berubah jadi input field
+}
+
+window.cancelEdit = () => {
+    editingId = null // Batalkan mode edit
+    renderTodos()
+}
+
+window.saveEdit = (id) => {
+    const editInput = document.getElementById(`edit-input-${id}`)
+    const newValue = editInput.value.trim()
+
+    if (newValue === '') {
+        alert('Teks tugas tidak boleh kosong!')
+        return
+    }
+
+    todos = todos.map(todo => {
+        if (todo.id === id) {
+            return { ...todo, text: newValue }
+        }
+        return todo
+    })
+
+    editingId = null // Keluar dari mode edit
+    renderTodos() // Update tampilan dan localStorage
+}
+
+// --- ARAHAN 2: LOGIKA FILTERING ---
+function updateFilterButtons() {
+    const buttons = [
+        { el: filterAll, type: 'all' },
+        { el: filterActive, type: 'active' },
+        { el: filterCompleted, type: 'completed' }
+    ]
+
+    buttons.forEach(btn => {
+        if (currentFilter === btn.type) {
+            btn.el.className = "px-3 py-1 text-sm font-medium rounded bg-blue-500 text-white cursor-pointer"
+        } else {
+            btn.el.className = "px-3 py-1 text-sm font-medium rounded bg-gray-200 text-gray-700 hover:bg-gray-300 cursor-pointer"
+        }
+    })
+}
+
+filterAll.addEventListener('click', () => { currentFilter = 'all'; renderTodos(); })
+filterActive.addEventListener('click', () => { currentFilter = 'active'; renderTodos(); })
+filterCompleted.addEventListener('click', () => { currentFilter = 'completed'; renderTodos(); })
+
+// Jalankan render pertama kali
+renderTodos()
